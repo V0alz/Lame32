@@ -1,0 +1,22 @@
+#ifndef COMMON_H
+#define COMMON_H
+
+#define _KERN_VER 12
+//#define _TEST_INT
+
+typedef unsigned long  u64int;
+typedef unsigned int   u32int;
+typedef          int   s32int;
+typedef unsigned short u16int;
+typedef          short s16int;
+typedef unsigned char  u8int;
+typedef          char  s8int;
+
+void outportb( u16int port, u8int val );
+u8int inportb( u16int port );
+
+void memset( u8int* dst, u8int val, u32int len );
+int strcmp( const char* str1, const char* str2 );
+int strlen( char *src );
+
+#endif
