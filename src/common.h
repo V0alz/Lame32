@@ -16,7 +16,9 @@ void outportb( u16int port, u8int val );
 u8int inportb( u16int port );
 
 void memset( u8int* dst, u8int val, u32int len );
+void memcpy( u8int *dst, const u8int *src, u32int len );
 int strcmp( const char* str1, const char* str2 );
 int strlen( char *src );
+char* strcpy( char* dst, const char* src );
 
 #endif

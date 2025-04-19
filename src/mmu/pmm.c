@@ -26,7 +26,7 @@ u32int pmm_alloc_page()
         panic( "Out of memory" );
 
     pmm_stack_addr -= sizeof(u32int);
-    u32int *stack = (u32int*)pmm_stack_addr;
+    u32int* stack = (u32int*)pmm_stack_addr;
 
     return *stack;
 }
@@ -43,7 +43,7 @@ void pmm_free_page( u32int p )
     }
     else
     {
-        u32int *stack = (u32int*)pmm_stack_addr;
+        u32int* stack = (u32int*)pmm_stack_addr;
         *stack = p;
         pmm_stack_addr += sizeof(u32int);
     }

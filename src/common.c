@@ -18,6 +18,13 @@ void memset( u8int *dst, u8int val, u32int len )
     for ( ; len != 0; len--) *tmp++ = val;
 }
 
+void memcpy( u8int *dst, const u8int *src, u32int len )
+{
+    const u8int *sp = (const u8int *)src;
+    u8int *dp = (u8int *)dst;
+    for(; len != 0; len--) *dp++ = *sp++;
+}
+
 int strcmp( const char* str1, const char* str2 )
 {
     while( *str1 && *str2 && (*str1++ == *str2++) );
@@ -37,4 +44,12 @@ int strlen( char *src )
     while( *src++ )
         i++;
     return i;
+}
+
+char* strcpy( char* dst, const char* src )
+{
+	while( *src != 0 )
+        *dst++ = *src++;
+    
+	return dst;
 }

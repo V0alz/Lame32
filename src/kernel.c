@@ -69,7 +69,6 @@ int kmain( struct multiboot* mb_ptr )
 
     kprintf( "%i\n", 666 );
     kprintf( "0x%08X\n", 666 );
-    kprintf( "%s %s %s\n\0", cpuid_get_brand(), cpuid_get_family(), cpuid_get_model() );
     
 #ifdef _TEST_INT
     asm volatile( "int $0x3" );

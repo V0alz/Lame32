@@ -5,7 +5,7 @@ TARGET := ./bin/kernel.elf
 SRC_DIR := src/
 BIN_DIR := ./bin/objs/
 
-SRCS := $(wildcard $(SRC_DIR)*.c $(SRC_DIR)*/*.c $(SRC_DIR)*/*/*.c)
+SRCS := $(wildcard $(SRC_DIR)*.c $(SRC_DIR)*/*.c $(SRC_DIR)*/*/*.c $(SRC_DIR)*/*/*/*.c)
 ASM_SRCS := $(wildcard $(SRC_DIR)*/*.asm)
 
 OBJS := $(patsubst %.c, %.o, $(SRCS))

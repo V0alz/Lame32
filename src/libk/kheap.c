@@ -22,7 +22,7 @@ void* kmalloc( u32int l )
     {
         if( cur_node->allocated == 0 && cur_node->length >= l )
         {
-            split_chunk (cur_node, l);
+            split_chunk(cur_node, l);
             cur_node->allocated = 1;
             return (void*)((u32int)cur_node + sizeof (heap_node_t));
         }
@@ -48,7 +48,7 @@ void* kmalloc( u32int l )
 
     prev_node->next = cur_node;
 
-    return (void*)(chunk_start + sizeof (heap_node_t));
+    return (void*)(chunk_start + sizeof(heap_node_t));
 }
 
 void kfree( void* p )
