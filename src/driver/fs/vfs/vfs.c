@@ -16,7 +16,7 @@ void close_fs( vfs_node_t* node )
 
 u32int read_fs( vfs_node_t* node, u32int offset, u32int size, u8int* buffer )
 {
-    if( node->read != 0 )
+    if( node->read )
         return node->read( node, offset, size, buffer );
 }
 

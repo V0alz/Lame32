@@ -17,6 +17,6 @@ typedef struct
     u32int length;
 } lrfs_file_header_t;
 
-vfs_node_t* irfs_init( u32int address );
+vfs_node_t* lrfs_init( u32int address );
 
 #endif

@@ -11,8 +11,12 @@
 #include "driver/kb/kb.h"
 #include "libk/kheap.h"
 #include "libk/kprintf.h"
+#include  "driver/fs/vfs/vfs.h"
+#include "driver/fs/lrfs/lrfs.h"
 
 elf_t kernel_elf;
+u32int initrd_loc;
+u32int initrd_end;
 
 void draw_bar( char restore_cursor )
 {
@@ -37,12 +41,16 @@ int kmain( struct multiboot* mb_ptr )
     vga_clear();
     kprintf( "Booting Lame32!\n\r" );
 
+    if( mb_ptr->mods_count > 0 )
+    {
+        initrd_loc = *((u32int*)mb_ptr->mods_addr);
+        initrd_end = *(u32int*)(mb_ptr->mods_addr+4);
+    }
+
     cpuid_detect();
     
     gdt_init();
     idt_init();
-    pit_install();
-    __asm__( "sti" );
 
     kernel_elf = elf_from_multiboot( mb_ptr );
     pmm_init( mb_ptr->mem_upper );
@@ -58,7 +66,11 @@ int kmain( struct multiboot* mb_ptr )
 
         mmap_index += map_entry->size + sizeof(u32int);
     }
+    
+    vfs_root = lrfs_init( initrd_loc );
 
+    pit_install();
+    __asm__( "sti" );
     kb_install();
 
     kprintf( "\nLame32 boot sucessful!\n" );
@@ -69,7 +81,16 @@ int kmain( struct multiboot* mb_ptr )
 
     kprintf( "%i\n", 666 );
     kprintf( "0x%08X\n", 666 );
-    
+  
+    kprintf( "Reading lrfs\n" );
+    int i = 0;
+    struct dirent *node = 0;
+    while( (node = readdir_fs( vfs_root, i )) != 0 )
+    {
+        kprintf( "Found file %s\n", node->name );
+        i++;
+    }
+
 #ifdef _TEST_INT
     asm volatile( "int $0x3" );
     asm volatile( "int $0x4" );
