@@ -15,8 +15,8 @@
 #include "driver/fs/lrfs/lrfs.h"
 
 elf_t kernel_elf;
-u32int initrd_loc;
-u32int initrd_end;
+u32int initrd_loc = 0;
+u32int initrd_end = 0;
 
 void draw_bar( char restore_cursor )
 {
@@ -42,10 +42,8 @@ int kmain( struct multiboot* mb_ptr )
     kprintf( "Booting Lame32!\n\r" );
 
     if( mb_ptr->mods_count > 0 )
-    {
-        initrd_loc = *((u32int*)mb_ptr->mods_addr);
-        initrd_end = *(u32int*)(mb_ptr->mods_addr+4);
-    }
+        initrd_loc = *((u32int*)mb_ptr->mods_addr); // initrd_end = *(u32int*)(mb_ptr->mods_addr+4);
+    initrd_end = *(u32int*)(mb_ptr->mods_addr + 4);
 
     cpuid_detect();
     
@@ -55,7 +53,8 @@ int kmain( struct multiboot* mb_ptr )
     kernel_elf = elf_from_multiboot( mb_ptr );
     pmm_init( mb_ptr->mem_upper );
     vmm_init();
-
+    heap_init();
+    
     u32int mmap_index = mb_ptr->mmap_addr;
     while( mmap_index < mb_ptr->mmap_addr + mb_ptr->mmap_length )
     {
@@ -66,8 +65,10 @@ int kmain( struct multiboot* mb_ptr )
 
         mmap_index += map_entry->size + sizeof(u32int);
     }
-    
-    vfs_root = lrfs_init( initrd_loc );
+
+    kprintf( "initrd loc: %x , %x\n", initrd_loc, initrd_end );
+    if( initrd_loc )
+        vfs_root = lrfs_init( initrd_loc );
 
     pit_install();
     __asm__( "sti" );

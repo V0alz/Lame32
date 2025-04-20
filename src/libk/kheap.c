@@ -1,6 +1,7 @@
 #include "kheap.h"
 #include "../mmu/pmm.h"
 #include "../mmu/vmm.h"
+#include "kprintf.h"
 
 static void alloc_chunk( u32int start, u32int len );
 static void free_chunk( heap_node_t *chunk );
@@ -11,36 +12,34 @@ u32int heap_max = HEAP_START;
 heap_node_t* heap_first_node = 0;
 
 void heap_init()
-{}
+{
+    heap_first_node = 0;
+}
 
 void* kmalloc( u32int l )
 {
     l += sizeof(heap_node_t);
 
-    heap_node_t *cur_node = heap_first_node, *prev_node = 0;
+    heap_node_t* cur_node = heap_first_node;
+    heap_node_t* prev_node = 0;
     while( cur_node )
     {
         if( cur_node->allocated == 0 && cur_node->length >= l )
         {
             split_chunk(cur_node, l);
             cur_node->allocated = 1;
-            return (void*)((u32int)cur_node + sizeof (heap_node_t));
+            return (void*)((u32int)cur_node + sizeof(heap_node_t));
         }
+        
         prev_node = cur_node;
         cur_node = cur_node->next;
     }
 
     u32int chunk_start;
-    if( prev_node )
-        chunk_start = (u32int)prev_node + prev_node->length;
-    else
-    {
-        chunk_start = HEAP_START;
-        heap_first_node = (heap_node_t *)chunk_start;
-    }
+    chunk_start = (!prev_node) ? (u32int)(heap_first_node = (heap_node_t*)HEAP_START) : (u32int)prev_node + prev_node->length;
 
     alloc_chunk( chunk_start, l );
-    cur_node = (heap_node_t *)chunk_start;
+    cur_node = (heap_node_t*)chunk_start;
     cur_node->prev = prev_node;
     cur_node->next = 0;
     cur_node->allocated = 1;
@@ -69,7 +68,7 @@ static void alloc_chunk( u32int start, u32int len )
     }
 }
 
-static void free_chunk( heap_node_t *chunk )
+static void free_chunk( heap_node_t* chunk )
 {
     chunk->prev->next = 0;
     if( chunk->prev == 0 )

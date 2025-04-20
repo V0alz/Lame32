@@ -26,7 +26,7 @@ u32int write_fs( vfs_node_t* node, u32int offset, u32int size, u8int* buffer )
         return node->write( node, offset, size, buffer );
 }
 
-struct dirent* readdir_fs( vfs_node_t* node, u32int index )
+dirent_t* readdir_fs( vfs_node_t* node, u32int index )
 {
     if( (node->flags & 0x07) == FS_DIRECTORY )
         return node->readdir ? node->readdir( node, index ) : 0;

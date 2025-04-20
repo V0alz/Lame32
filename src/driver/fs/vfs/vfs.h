@@ -52,7 +52,7 @@ void open_fs( vfs_node_t* node, u8int read, u8int write ) ;
 void close_fs( vfs_node_t* node );
 u32int read_fs( vfs_node_t* node, u32int offset, u32int size, u8int* buffer );
 u32int write_fs( vfs_node_t* node, u32int offset, u32int size, u8int* buffer );
-struct dirent* readdir_fs( vfs_node_t* node, u32int index );
+dirent_t* readdir_fs( vfs_node_t* node, u32int index );
 vfs_node_t* finddir_fs( vfs_node_t* node, char* name );
 
 #endif

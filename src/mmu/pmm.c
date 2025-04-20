@@ -11,7 +11,7 @@ bool pmm_paging_enabled = false;
 
 void pmm_init( u32int start )
 {
-    kprintf( "MMU/PMM initalizing.\n" );
+    kprintf( "MMU/PMM initalizing. 0x%08X\n", pmm_location );
     pmm_location = (start + 0x1000) & PAGE_MASK;
     
     kprintf( "\tPhysical start address: 0x%08X\n", pmm_location );
@@ -38,6 +38,7 @@ void pmm_free_page( u32int p )
 
     if( pmm_stack_max <= pmm_stack_addr )
     {
+        //kprintf( "0x%X  ", p );
         vmm_map( pmm_stack_max, p, PAGE_PRESENT | PAGE_WRITE );
         pmm_stack_max += 4096;
     }
