@@ -41,7 +41,7 @@ pack-initrd:
 	python3 tools/mkinitrd.py "$(RAMFS_DIR)" "$(INITRD_IMAGE)"
 
 run: install
-	qemu-system-i386 -cdrom lame32.iso
+	qemu-system-i386 -fda floppy.img -cdrom lame32.iso -boot d -m 4
 
 run64: install
 	qemu-system-x86_64 -cdrom lame32.iso

@@ -86,8 +86,6 @@ int kmain( struct multiboot* mb_ptr )
 
     if( !vfs_set_root( initrd_root ) )
         kprintf( "[ERROR] VFS: Could not set the initrd as the root filesystem.\n" );
-    if( initrd_root )
-        kprintf( "[INFO] Storage: Using the initrd as the root filesystem.\n" );
 
     bool filesystem_mounted = false;
     vfs_node_t* cd_root = iso9660_init();
