@@ -54,7 +54,6 @@ void isr_register_handler( u8int index, isr_t handler )
 
 void irq_remap()
 {
-    kprintf( "Remapping IRQ.\n" );
     outportb( 0x20, 0x11 );
     outportb( 0xA0, 0x11 );
     outportb( 0x21, 0x20 );
@@ -65,6 +64,7 @@ void irq_remap()
     outportb( 0xA1, 0x01 );
     outportb( 0x21, 0x0 );
     outportb( 0xA1, 0x0 );
+    kprintf( "[INFO] Interrupts: PIC remapped.\n" );
 }
 
 void isr_setup()
@@ -130,10 +130,7 @@ void isr_handler( registers_t* r )
     if( handler )
         handler( r );
     else
-    {
-        kprintf( "Unhandled exception: %s\n", exception_messages[r->int_no] );
-    }
-    //asm volatile ( "hlt" );
+        kprintf( "[ERROR] CPU exception %u: %s.\n", r->int_no, exception_messages[r->int_no] );
 }
 
 void irq_handler( registers_t* r )

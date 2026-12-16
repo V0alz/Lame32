@@ -53,3 +53,12 @@ dkms.conf
 
 .vscode/
 TMP/
+tools/mkinitrd.py
+tests/test_vfs_mounts.c
+tools/mkinitrd.py
+tests/test_mkinitrd.py
+tests/test_lrfs_layout.c
+tests/test_mkinitrd.py
+tools/mkinitrd.py
+tests/test_mkinitrd.py
+tools/mkinitrd.py

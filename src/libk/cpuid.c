@@ -76,7 +76,7 @@ void cpuid_detect()
         break;
     }
 
-    kprintf( "CPU Magic Number: %08X\nCPU Brand: %s\n", cpu.magic, cpuid_get_brand() );
+    kprintf( "[INFO] CPU: %s processor detected.\n", cpuid_get_brand() );
 }
 
 void cpu_dump_intel()

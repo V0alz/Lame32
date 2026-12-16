@@ -19,8 +19,7 @@ void vmm_init()
     u32int cr0;
     u8int attribs = PAGE_PRESENT | PAGE_WRITE;
 
-    kprintf( "MMU/VMM initalizing...\n" );
-    kprintf( "Mapping ISR - Page Fault Handler\n" );
+    kprintf( "[INFO] Memory: Initializing virtual memory.\n" );
     isr_register_handler( PAGE_FAULT, page_fault );
 
     page_directory_t* page_dir = (page_directory_t*)pmm_alloc_page();
@@ -49,7 +48,7 @@ void vmm_init()
     memset( (u8int*)&vmm_page_tables[page_table_index * 1024], 0, 0x1000 );
 
     pmm_paging_enabled = true;
-    kprintf( "Paging enabled.\n" );
+    kprintf( "[INFO] Memory: Paging enabled.\n" );
 }
 
 void vmm_switch_page_directory( page_directory_t* page_dir )
@@ -104,7 +103,9 @@ void page_fault( registers_t* r )
     u32int cr2;
     __asm__( "mov %%cr2, %0" : "=r" (cr2) );
 
-    kprintf( "\n[ERR:%02X] Page fault at 0x%08X,\n\tFault address: 0x%08X\n", r->err_code, r->eip, cr2 );
+    kprintf( "[ERROR] Memory: Page fault at 0x%08X (address 0x%08X, error 0x%02X).\n",
+        r->eip, cr2, r->err_code );
+        
     panic( "" );
     for( ;; );
 }

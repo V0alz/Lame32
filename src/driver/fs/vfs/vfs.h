@@ -2,6 +2,7 @@
 #define _VFS_H
 
 #include "../../../common.h"
+#include <stdbool.h>
 
 #define FS_FILE        0x01
 #define FS_DIRECTORY   0x02
@@ -38,6 +39,7 @@ typedef struct _vfs_node
     finddir_type_t finddir;
 
     struct _vfs_node* ptr; // Used by mountpoints and symlinks.
+    struct _vfs_node* parent;
 } vfs_node_t;
 
 typedef struct dirent
@@ -54,5 +56,8 @@ u32int read_fs( vfs_node_t* node, u32int offset, u32int size, u8int* buffer );
 u32int write_fs( vfs_node_t* node, u32int offset, u32int size, u8int* buffer );
 dirent_t* readdir_fs( vfs_node_t* node, u32int index );
 vfs_node_t* finddir_fs( vfs_node_t* node, char* name );
+bool vfs_set_root( vfs_node_t* filesystem );
+bool vfs_mount( const char* path, vfs_node_t* filesystem );
+bool vfs_unmount( const char* path );
 
 #endif

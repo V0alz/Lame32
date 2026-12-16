@@ -1,7 +1,7 @@
 #ifndef COMMON_H
 #define COMMON_H
 
-#define _KERN_VER 12
+#define _KERN_VER 17
 //#define _TEST_INT
 
 typedef unsigned long  u64int;

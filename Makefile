@@ -6,6 +6,8 @@ TARGET := bin/kernel.elf
 SRC_DIR := src
 BIN_DIR := bin/objs
 GRUB_I386_PC_DIR ?= /usr/lib/grub/i386-pc
+RAMFS_DIR ?= sys/initrd
+INITRD_IMAGE := sys/iso/boot/initrd.img
 
 SRCS := $(wildcard $(SRC_DIR)/*.c $(SRC_DIR)/*/*.c $(SRC_DIR)/*/*/*.c $(SRC_DIR)/*/*/*/*.c)
 ASM_SRCS := $(wildcard $(SRC_DIR)/*/*.asm)
@@ -32,8 +34,11 @@ $(BIN_DIR):
 
 install: build
 	@test -d "$(GRUB_I386_PC_DIR)" || { echo "Missing GRUB BIOS modules at $(GRUB_I386_PC_DIR) (install grub-pc-bin)" >&2; exit 1; }
-	cp $(TARGET) iso/boot/kernel.elf
-	grub-mkrescue -o lame32.iso iso
+	cp $(TARGET) sys/iso/boot/kernel.elf
+	grub-mkrescue -o lame32.iso sys/iso
+
+pack-initrd:
+	python3 tools/mkinitrd.py "$(RAMFS_DIR)" "$(INITRD_IMAGE)"
 
 run: install
 	qemu-system-i386 -cdrom lame32.iso
@@ -44,4 +49,4 @@ run64: install
 clean:
 	rm -rf $(TARGET) $(BIN_DIR)
 
-.PHONY: all build install run run64 clean
+.PHONY: all build install pack-initrd run run64 clean

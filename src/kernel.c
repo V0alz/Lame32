@@ -13,35 +13,33 @@
 #include "libk/kprintf.h"
 #include  "driver/fs/vfs/vfs.h"
 #include "driver/fs/lrfs/lrfs.h"
-#include "driver/fs/cdfs/cdfs.h"
+#include "driver/fs/iso9660/iso9660.h"
+#include "driver/fs/fat12/fat12.h"
 
 elf_t kernel_elf;
 u32int initrd_loc = 0;
 u32int initrd_end = 0;
 extern u32int end;
 
-void draw_bar( char restore_cursor )
+static void draw_header( void )
 {
-    int tmp_x = vga_get_curx();
-    int tmp_y = vga_get_cury();
     vga_set_cursor( 0, 0 );
-    
     vga_set_col( 7, 0 );
-    kprintf( "Lame32 - [Build: 0x%04X]", _KERN_VER );
-    char buf[80 - vga_get_curx()];
-    memset( (u8int*)buf, ' ', sizeof(buf) ); 
-    kprintf( "%s", buf );
-    vga_set_col( 0, 15 );
+    kprintf( "** Lame32 | Kernel build 0x%06X", _KERN_VER );
 
-    if( restore_cursor )
-        vga_set_cursor( tmp_x, tmp_y );
+    u32int padding = 80 - vga_get_curx();
+    for( u32int i = 0; i < padding; i++ )
+        vga_put( ' ' );
+        
+    vga_set_col( 0, 15 );
+    vga_set_cursor( 0, 2 );
 }
 
 int kmain( struct multiboot* mb_ptr )
 {
     vga_init();
     vga_clear();
-    kprintf( "Booting Lame32!\n\r" );
+    kprintf( "[INFO] Boot: Starting Lame32.\n" );
 
     if( mb_ptr->mods_count > 0 )
     {
@@ -75,32 +73,75 @@ int kmain( struct multiboot* mb_ptr )
         mmap_index += map_entry->size + sizeof(u32int);
     }
 
-    kprintf( "initrd loc: %x / %x\n", initrd_loc, initrd_end );
-    vfs_root = cdfs_init();
-    if( !vfs_root && initrd_loc )
-        vfs_root = lrfs_init( initrd_loc );
-
+    if( initrd_loc )
+        kprintf( "[INFO] Boot: Initrd loaded at 0x%08X-0x%08X.\n", initrd_loc, initrd_end );
+    
     pit_install();
-    __asm__( "sti" );
     kb_install();
+    __asm__( "sti" );
 
-    kprintf( "\nLame32 boot sucessful!\n" );
-    pit_wait( 2500 );
+    vfs_node_t* initrd_root = initrd_loc ? lrfs_init( initrd_loc ) : 0;
+    if( initrd_loc && !initrd_root )
+        kprintf( "[ERROR] Storage: Could not initialize the initrd filesystem.\n" );
 
-    vga_clear();
-    draw_bar( 0 );
+    if( !vfs_set_root( initrd_root ) )
+        kprintf( "[ERROR] VFS: Could not set the initrd as the root filesystem.\n" );
+    if( initrd_root )
+        kprintf( "[INFO] Storage: Using the initrd as the root filesystem.\n" );
 
-    kprintf( "Reading filesystem\n" );
-    int i = 0;
-    struct dirent *node = 0;
-    if( vfs_root )
+    bool filesystem_mounted = false;
+    vfs_node_t* cd_root = iso9660_init();
+    if( cd_root )
     {
-        while( (node = readdir_fs( vfs_root, i++ )) != 0 )
-            kprintf( "Found file %s\n", node->name );
+        if( vfs_mount( "/mnt/cd0", cd_root ) )
+        {
+            filesystem_mounted = true;
+            kprintf( "[INFO] Storage: Mounted ISO 9660 at /mnt/cd0.\n" );
+        }
+        else
+            kprintf( "[ERROR] VFS: Could not mount ISO 9660 at /mnt/cd0.\n" );
     }
-    else
+
+    vfs_node_t* floppy_root = fat12_init();
+    if( floppy_root )
+        if( vfs_mount( "/mnt/fd0", floppy_root ) )
+        {
+            filesystem_mounted = true;
+            kprintf( "[INFO] Storage: Mounted FAT12 at /mnt/fd0.\n" );
+        }
+
+    if( !filesystem_mounted && !initrd_root )
+        kprintf( "[WARN] Storage: No usable filesystem was found.\n" );
+
+    kprintf( "\n[INFO] Boot: Initialization complete.\n" );
+    kprintf( "\n[INFO] Available filesystems:\n" );
+    struct dirent *node = 0;
+    if( initrd_root )
+        kprintf( "  /\n" );
+
+    if( filesystem_mounted )
     {
-        kprintf( "No filesystem found\n" );
+        vfs_node_t* mounts = finddir_fs( vfs_root, "mnt" );
+        if( mounts )
+        {
+            for( int mount_index = 0; (node = readdir_fs( mounts, mount_index )) != 0; mount_index++ )
+            {
+                char mount_name[128];
+                u32int name_length = 0;
+                while( name_length < sizeof(mount_name) - 1 && node->name[name_length] )
+                {
+                    mount_name[name_length] = node->name[name_length];
+                    name_length++;
+                }
+                mount_name[name_length] = '\0';
+
+                kprintf( "  /mnt/%s\n", mount_name );
+            }
+        }
+    }
+    if( !initrd_root && !filesystem_mounted )
+    {
+        kprintf( "  (none)\n" );
     }
 
 #ifdef _TEST_INT

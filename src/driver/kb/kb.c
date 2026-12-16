@@ -54,6 +54,6 @@ void kb_handler( registers_t* r )
 
 void kb_install()
 {
-    kprintf( "Mapping IRQ1 - Keyboard driver\n" );
     isr_register_handler( IRQ1, kb_handler );
+    kprintf( "[INFO] Input: Keyboard interrupt handler enabled.\n" );
 }

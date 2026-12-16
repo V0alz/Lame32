@@ -26,8 +26,6 @@ void gdt_set_gate( int index, u64int base, u64int limit, u8int access_flag, u8in
 
 void gdt_init()
 {
-    kprintf( "Initalising GDT.\n" );
-    
     gdtptr.limit = (sizeof(gdt_entry_t) * 5) - 1;
     gdtptr.base = (u32int)&gdt;
 
@@ -38,6 +36,7 @@ void gdt_init()
     //gdt_set_gate( 4, 0, 0xFFFFF, 0xF2, 0xCF );
 
     gdt_flush( (u32int)&gdtptr );
+    kprintf( "[INFO] CPU: GDT initialized.\n" );
 }
 
 void idt_set_gate( int index, u32int handler )
@@ -52,8 +51,6 @@ void idt_set_gate( int index, u32int handler )
 
 void idt_init()
 {
-    kprintf( "Initalising IDT & ISR.\n" );
-    
     idtptr.limit = sizeof(idt_gate_t) * 256 - 1;
     idtptr.base = (u32int)&idt;
     memset( (u8int*)&idt, 0, sizeof(idt_gate_t) * 256 );
@@ -61,4 +58,5 @@ void idt_init()
     isr_setup();
 
     idt_flush( (u32int)&idtptr );
+    kprintf( "[INFO] Interrupts: IDT initialized.\n" );
 }

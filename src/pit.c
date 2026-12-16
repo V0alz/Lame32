@@ -22,8 +22,6 @@ u32int pit_currentTicks()
 
 void pit_install()
 {
-    kprintf( "Mapping IRQ0 - PIT\n" );
-    
     outportb( PIT_PORT, PIT_BIN | PIT_MODE3 | PIT_COUNTER0 | PIT_ACCESS_BOTH );
     
     u32int div = PIT_FREQ / 1000;
@@ -31,4 +29,5 @@ void pit_install()
     outportb( PIT_DATA, div >> 8 );
 
     isr_register_handler( IRQ0, pit_handler );
+    kprintf( "[INFO] Timer: PIT configured for 1 ms ticks.\n" );
 }

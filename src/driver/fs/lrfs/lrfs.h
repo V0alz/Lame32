@@ -12,8 +12,8 @@ typedef struct
 typedef struct
 {
     u8int magic;
-    s8int name[64];
-    u32int offset;   // Offset in initrd for start
+    s8int name[64];  // Relative path from the initrd root.
+    u32int offset;   // Offset in initrd for start.
     u32int length;
 } lrfs_file_header_t;
 
