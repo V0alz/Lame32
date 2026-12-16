@@ -13,6 +13,7 @@
 #include "libk/kprintf.h"
 #include  "driver/fs/vfs/vfs.h"
 #include "driver/fs/lrfs/lrfs.h"
+#include "driver/fs/cdfs/cdfs.h"
 
 elf_t kernel_elf;
 u32int initrd_loc = 0;
@@ -75,7 +76,8 @@ int kmain( struct multiboot* mb_ptr )
     }
 
     kprintf( "initrd loc: %x / %x\n", initrd_loc, initrd_end );
-    if( initrd_loc )
+    vfs_root = cdfs_init();
+    if( !vfs_root && initrd_loc )
         vfs_root = lrfs_init( initrd_loc );
 
     pit_install();
@@ -88,16 +90,17 @@ int kmain( struct multiboot* mb_ptr )
     vga_clear();
     draw_bar( 0 );
 
-    kprintf( "%i\n", 666 );
-    kprintf( "0x%08X\n", 666 );
-  
-    kprintf( "Reading LazyRam FileSystem\n" );
+    kprintf( "Reading filesystem\n" );
     int i = 0;
     struct dirent *node = 0;
-    while( (node = readdir_fs( vfs_root, i )) != 0 )
+    if( vfs_root )
     {
-        kprintf( "Found file %s\n", node->name );
-        i++;
+        while( (node = readdir_fs( vfs_root, i++ )) != 0 )
+            kprintf( "Found file %s\n", node->name );
+    }
+    else
+    {
+        kprintf( "No filesystem found\n" );
     }
 
 #ifdef _TEST_INT

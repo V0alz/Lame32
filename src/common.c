@@ -12,10 +12,22 @@ u8int inportb( u16int port )
     return r;
 }
 
+void outportw( u16int port, u16int val )
+{
+    __asm__ volatile( "outw %0, %1" : : "a" (val), "dN" (port) );
+}
+
+u16int inportw( u16int port )
+{
+    u16int r;
+    __asm__ volatile( "inw %1, %0" : "=a" (r) : "dN" (port) );
+    return r;
+}
+
 void memset( u8int *dst, u8int val, u32int len )
 {
     u8int *tmp = (u8int*)dst;
-    for ( ; len != 0; len--) *tmp++ = val;
+    for( ; len != 0; len--) *tmp++ = val;
 }
 
 void memcpy( u8int *dst, const u8int *src, u32int len )

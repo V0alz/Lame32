@@ -97,8 +97,7 @@ void vga_clear()
     for( int i = 0 * 80; i < 80 * 25; i++ )
         vga_vidmem[i] = blank;
 
-    cury = 0;
-    curx = 0;
+    cury = curx = 0;
     update_cursor();
 }
 
