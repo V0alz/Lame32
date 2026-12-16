@@ -44,7 +44,8 @@ irq_common_stub:
     push eax
     mov eax, irq_handler
     call eax
-    pop eax
+    add esp, 4
+    mov esp, eax
 
     pop gs
     pop fs

@@ -33,7 +33,7 @@ typedef struct {
 
  void isr_setup();
  void isr_handler( registers_t* r );
- void irq_handler( registers_t* r );
+ registers_t* irq_handler( registers_t* r );
  
 // ISRs reserved for CPU exceptions
 extern void isr0();

@@ -2,6 +2,7 @@
 #include "gdt.h"
 #include "../libk/kprintf.h"
 #include "../common.h"
+#include "../threading/thread.h"
 
 char *exception_messages[] = {
     "Division By Zero",
@@ -133,7 +134,7 @@ void isr_handler( registers_t* r )
         kprintf( "[ERROR] CPU exception %u: %s.\n", r->int_no, exception_messages[r->int_no] );
 }
 
-void irq_handler( registers_t* r )
+registers_t* irq_handler( registers_t* r )
 {
     isr_t handler = irq_routines[r->int_no - 32];
     if( handler )
@@ -143,4 +144,6 @@ void irq_handler( registers_t* r )
         outportb( 0xA0, 0x20 );
 
     outportb( 0x20, 0x20 );
+
+    return r->int_no == IRQ0 ? thread_schedule( r ) : r;
 }

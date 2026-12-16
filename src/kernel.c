@@ -15,11 +15,19 @@
 #include "driver/fs/lrfs/lrfs.h"
 #include "driver/fs/iso9660/iso9660.h"
 #include "driver/fs/fat12/fat12.h"
+#include "threading/thread.h"
 
 elf_t kernel_elf;
 u32int initrd_loc = 0;
 u32int initrd_end = 0;
 extern u32int end;
+static volatile u32int thread_smoke_test_done;
+
+static void thread_smoke_test( void* argument )
+{
+    (void)argument;
+    thread_smoke_test_done = 1;
+}
 
 static void draw_header( void )
 {
@@ -72,6 +80,9 @@ int kmain( struct multiboot* mb_ptr )
 
         mmap_index += map_entry->size + sizeof(u32int);
     }
+
+    if( !threading_init() )
+        kprintf( "[ERROR] Threading: Could not initialize the scheduler.\n" );
 
     if( initrd_loc )
         kprintf( "[INFO] Boot: Initrd loaded at 0x%08X-0x%08X.\n", initrd_loc, initrd_end );
@@ -142,6 +153,13 @@ int kmain( struct multiboot* mb_ptr )
         kprintf( "  (none)\n" );
     }
 
+    if( thread_create( thread_smoke_test, 0 ) )
+    {
+        while( !thread_smoke_test_done )
+            __asm__ volatile( "pause" );
+        kprintf( "[INFO] Threading: Kernel thread test passed.\n" );
+    }
+    
 #ifdef _TEST_INT
     asm volatile( "int $0x3" );
     asm volatile( "int $0x4" );

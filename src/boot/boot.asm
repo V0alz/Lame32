@@ -34,7 +34,10 @@ start:
     push ebx
     mov ebp, 0
     call kmain
-    jmp $
+idle:
+    sti
+    hlt
+    jmp idle
 .end:
 
 SECTION .bss
