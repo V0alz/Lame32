@@ -1,39 +1,47 @@
-CC := i386-elf-gcc
+CROSS_COMPILE ?= $(if $(wildcard $(HOME)/opt/cross/bin/i686-elf-gcc),$(HOME)/opt/cross/bin/i686-elf-,i686-elf-)
+CC := $(CROSS_COMPILE)gcc
 ASMBLR := nasm
 CFLAGS := -ffreestanding -std=gnu17 -O2 -Wall -Wextra
-TARGET := ./bin/kernel.elf
-SRC_DIR := src/
-BIN_DIR := ./bin/objs/
+TARGET := bin/kernel.elf
+SRC_DIR := src
+BIN_DIR := bin/objs
+GRUB_I386_PC_DIR ?= /usr/lib/grub/i386-pc
 
-SRCS := $(wildcard $(SRC_DIR)*.c $(SRC_DIR)*/*.c $(SRC_DIR)*/*/*.c $(SRC_DIR)*/*/*/*.c)
-ASM_SRCS := $(wildcard $(SRC_DIR)*/*.asm)
+SRCS := $(wildcard $(SRC_DIR)/*.c $(SRC_DIR)/*/*.c $(SRC_DIR)/*/*/*.c $(SRC_DIR)/*/*/*/*.c)
+ASM_SRCS := $(wildcard $(SRC_DIR)/*/*.asm)
 
-OBJS := $(patsubst %.c, %.o, $(SRCS))
-OBJS += $(patsubst %.asm, %.s.o, $(ASM_SRCS))
-OBJ_NAMES := $(patsubst %, $(BIN_DIR)%, $(notdir $(OBJS)))
+OBJS := $(patsubst $(SRC_DIR)/%.c,$(BIN_DIR)/%.o,$(SRCS))
+OBJS += $(patsubst $(SRC_DIR)/%.asm,$(BIN_DIR)/%.s.o,$(ASM_SRCS))
 
-all: clean build install run
+all: run
 
 build: $(TARGET)
 $(TARGET): $(OBJS)
-	$(CC) -T link.ld -o $@ -ffreestanding -O2 -nostdlib -lgcc $(OBJ_NAMES)
+	$(CC) -T link.ld -o $@ -ffreestanding -O2 -nostdlib -lgcc $^
 
-%.s.o: %.asm
-	$(ASMBLR) -f elf -o $(BIN_DIR)$(notdir $@) $^
+$(BIN_DIR)/%.s.o: $(SRC_DIR)/%.asm | $(BIN_DIR)
+	mkdir -p $(@D)
+	$(ASMBLR) -f elf -o $@ $<
 
-%.o: %.c
-	$(CC) $(CFLAGS) -c $< -o $(BIN_DIR)$(notdir $@)
+$(BIN_DIR)/%.o: $(SRC_DIR)/%.c | $(BIN_DIR)
+	mkdir -p $(@D)
+	$(CC) $(CFLAGS) -c $< -o $@
 
-install:
+$(BIN_DIR):
+	mkdir -p $@
+
+install: build
+	@test -d "$(GRUB_I386_PC_DIR)" || { echo "Missing GRUB BIOS modules at $(GRUB_I386_PC_DIR) (install grub-pc-bin)" >&2; exit 1; }
 	cp $(TARGET) iso/boot/kernel.elf
 	grub-mkrescue -o lame32.iso iso
 
-run:
+run: install
 	qemu-system-i386 -cdrom lame32.iso
-run64:
+
+run64: install
 	qemu-system-x86_64 -cdrom lame32.iso
 
 clean:
-	rm -rf ./bin/kernel.elf $(BIN_DIR)*.o
-	
-.PHONY: all clean
+	rm -rf $(TARGET) $(BIN_DIR)
+
+.PHONY: all build install run run64 clean

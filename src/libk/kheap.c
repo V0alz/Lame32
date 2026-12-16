@@ -45,7 +45,8 @@ void* kmalloc( u32int l )
     cur_node->allocated = 1;
     cur_node->length = l;
 
-    prev_node->next = cur_node;
+    if( prev_node )
+        prev_node->next = cur_node;
 
     return (void*)(chunk_start + sizeof(heap_node_t));
 }

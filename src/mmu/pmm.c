@@ -9,10 +9,12 @@ u32int pmm_stack_max;
 u32int pmm_location;
 bool pmm_paging_enabled = false;
 
-void pmm_init( u32int start )
+void pmm_init( u32int reserved_end )
 {
     kprintf( "MMU/PMM initalizing. 0x%08X\n", pmm_location );
-    pmm_location = (start + 0x1000) & PAGE_MASK;
+    pmm_location = (reserved_end + 0xFFF) & PAGE_MASK;
+    pmm_stack_addr = PMM_STACK_ADDR;
+    pmm_stack_max = PMM_STACK_ADDR;
     
     kprintf( "\tPhysical start address: 0x%08X\n", pmm_location );
 }
@@ -20,7 +22,11 @@ void pmm_init( u32int start )
 u32int pmm_alloc_page()
 {
     if( !pmm_paging_enabled )
-        return pmm_location += 0x1000;
+    {
+        u32int page = pmm_location;
+        pmm_location += 0x1000;
+        return page;
+    }
 
     if( pmm_stack_addr == PMM_STACK_ADDR )
         panic( "Out of memory" );

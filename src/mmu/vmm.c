@@ -46,7 +46,7 @@ void vmm_init()
 
     u32int page_table_index = PAGE_DIR_IDX((PMM_STACK_ADDR >> 12));
     vmm_page_dir[page_table_index] = pmm_alloc_page() | attribs;
-    memset( (u8int*)vmm_page_tables[page_table_index * 1024], 0, 0x1000 );
+    memset( (u8int*)&vmm_page_tables[page_table_index * 1024], 0, 0x1000 );
 
     pmm_paging_enabled = true;
     kprintf( "Paging enabled.\n" );
@@ -66,7 +66,7 @@ void vmm_map( u32int va, u32int pa, u32int flags )
     if( vmm_page_dir[page_table_index] == 0 )
     {
         vmm_page_dir[page_table_index] = pmm_alloc_page() | PAGE_PRESENT | PAGE_WRITE;
-        memset( (u8int*)vmm_page_tables[page_table_index * 1024], 0, 0x1000 );
+        memset( (u8int*)&vmm_page_tables[page_table_index * 1024], 0, 0x1000 );
     }
 
     vmm_page_tables[vpage] = (pa & PAGE_MASK) | flags;

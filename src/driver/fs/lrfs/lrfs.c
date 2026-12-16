@@ -1,6 +1,7 @@
 #include "lrfs.h"
 #include "../vfs/vfs.h"
 #include "../../../libk/kheap.h"
+#include "../../../libk/kprintf.h"
 
 dirent_t dirent;
 lrfs_rd_header_t* initrd_header;
@@ -53,7 +54,6 @@ vfs_node_t* lrfs_init( u32int address )
     rd_root->flags = FS_DIRECTORY;
     rd_root->readdir = &lrfs_readdir;
     rd_root->finddir = &lrfs_finddir;
-    kprintf( "Found initrd" );
     
     nroot_nodes = initrd_header->num_files;    
     rd_nodes = (vfs_node_t*)kmalloc( sizeof(vfs_node_t) * initrd_header->num_files );
@@ -61,7 +61,7 @@ vfs_node_t* lrfs_init( u32int address )
     for( int i = 0; i < initrd_header->num_files; i++ )
     {
         initrd_file_headers[i].offset += address;
-        strcpy( &rd_nodes[i].name, &initrd_file_headers[i].name );
+        strcpy( rd_nodes[i].name, initrd_file_headers[i].name );
         rd_nodes[i].length = initrd_file_headers[i].length;
         rd_nodes[i].inode = i;
         rd_nodes[i].flags = FS_FILE;

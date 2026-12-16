@@ -17,6 +17,7 @@
 elf_t kernel_elf;
 u32int initrd_loc = 0;
 u32int initrd_end = 0;
+extern u32int end;
 
 void draw_bar( char restore_cursor )
 {
@@ -42,8 +43,10 @@ int kmain( struct multiboot* mb_ptr )
     kprintf( "Booting Lame32!\n\r" );
 
     if( mb_ptr->mods_count > 0 )
-        initrd_loc = *((u32int*)mb_ptr->mods_addr); // initrd_end = *(u32int*)(mb_ptr->mods_addr+4);
-    initrd_end = *(u32int*)(mb_ptr->mods_addr + 4);
+    {
+        initrd_loc = *((u32int*)mb_ptr->mods_addr);
+        initrd_end = *(u32int*)(mb_ptr->mods_addr + 4);
+    }
 
     cpuid_detect();
     
@@ -51,7 +54,11 @@ int kmain( struct multiboot* mb_ptr )
     idt_init();
 
     kernel_elf = elf_from_multiboot( mb_ptr );
-    pmm_init( mb_ptr->mem_upper );
+    u32int pmm_start = (u32int)&end;
+    if( initrd_end > pmm_start )
+        pmm_start = initrd_end;
+    
+    pmm_init( pmm_start );
     vmm_init();
     heap_init();
     
@@ -61,12 +68,13 @@ int kmain( struct multiboot* mb_ptr )
         mmap_entry_t* map_entry = (mmap_entry_t*)mmap_index;
         if( map_entry->type == 1 )
             for( u32int i = map_entry->base_addr_low; i < map_entry->base_addr_low + map_entry->length_low; i += 0x1000 )
-                pmm_free_page( i );
+                if( !initrd_loc || i >= initrd_end || i + 0x1000 <= initrd_loc )
+                    pmm_free_page( i );
 
         mmap_index += map_entry->size + sizeof(u32int);
     }
 
-    kprintf( "initrd loc: %x , %x\n", initrd_loc, initrd_end );
+    kprintf( "initrd loc: %x / %x\n", initrd_loc, initrd_end );
     if( initrd_loc )
         vfs_root = lrfs_init( initrd_loc );
 
@@ -75,7 +83,7 @@ int kmain( struct multiboot* mb_ptr )
     kb_install();
 
     kprintf( "\nLame32 boot sucessful!\n" );
-    pit_wait( 2000 );
+    pit_wait( 2500 );
 
     vga_clear();
     draw_bar( 0 );
@@ -83,7 +91,7 @@ int kmain( struct multiboot* mb_ptr )
     kprintf( "%i\n", 666 );
     kprintf( "0x%08X\n", 666 );
   
-    kprintf( "Reading lrfs\n" );
+    kprintf( "Reading LazyRam FileSystem\n" );
     int i = 0;
     struct dirent *node = 0;
     while( (node = readdir_fs( vfs_root, i )) != 0 )
