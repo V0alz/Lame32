@@ -17,8 +17,11 @@ typedef struct
 static const u16int channel_io[] = { 0x1F0, 0x170 };
 static const u16int channel_control[] = { 0x3F6, 0x376 };
 static atapi_device_t cd_device;
+static block_device_t cd_block_device;
 static bool cd_device_found;
 static bool init_attempted;
+
+static bool atapi_read_sector( void* context, u32int lba, u8int* buffer );
 
 static bool atapi_wait( u16int io, bool need_drq )
 {
@@ -66,10 +69,10 @@ static bool atapi_probe( u16int io, u16int control, u8int drive )
     return (configuration & 0xC000) == 0x8000;
 }
 
-bool atapi_init( void )
+block_device_t* atapi_init( void )
 {
     if( init_attempted )
-        return cd_device_found;
+        return cd_device_found ? &cd_block_device : 0;
 
     init_attempted = true;
     for( u32int channel = 0; channel < 2 && !cd_device_found; channel++ )
@@ -82,22 +85,26 @@ bool atapi_init( void )
                 cd_device.control = channel_control[channel];
                 cd_device.drive = drive;
                 cd_device_found = true;
+                cd_block_device.sector_size = ATAPI_SECTOR_SIZE;
+                cd_block_device.context = &cd_device;
+                cd_block_device.read_sector = atapi_read_sector;
                 break;
             }
         }
     }
 
-    return cd_device_found;
+    return cd_device_found ? &cd_block_device : 0;
 }
 
-bool atapi_read_sector( u32int lba, u8int* buffer )
+static bool atapi_read_sector( void* context, u32int lba, u8int* buffer )
 {
-    if( !cd_device_found || !buffer )
+    atapi_device_t* device = (atapi_device_t*)context;
+    if( !cd_device_found || !device || !buffer )
         return false;
 
-    u16int io = cd_device.io;
-    outportb( io + 6, 0xA0 | (cd_device.drive << 4) );
-    atapi_delay( cd_device.control );
+    u16int io = device->io;
+    outportb( io + 6, 0xA0 | (device->drive << 4) );
+    atapi_delay( device->control );
 
     if( !atapi_wait( io, false ) )
         return false;

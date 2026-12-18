@@ -1,7 +1,7 @@
 #ifndef _VFS_H
 #define _VFS_H
 
-#include "../../../common.h"
+#include "../../common.h"
 #include <stdbool.h>
 
 #define FS_FILE        0x01

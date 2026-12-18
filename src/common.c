@@ -2,25 +2,25 @@
 
 void outportb( u16int port, u8int val )
 {
-    __asm__( "outb %1, %0" : : "dN" (port), "a" (val) );
+    asm volatile( "outb %1, %0" : : "dN" (port), "a" (val) );
 }
 
 u8int inportb( u16int port )
 {
     u8int r;
-    __asm__( "inb %1, %0" : "=a" (r) : "dN" (port) );
+    asm volatile( "inb %1, %0" : "=a" (r) : "dN" (port) );
     return r;
 }
 
 void outportw( u16int port, u16int val )
 {
-    __asm__ volatile( "outw %0, %1" : : "a" (val), "dN" (port) );
+    asm volatile( "outw %0, %1" : : "a" (val), "dN" (port) );
 }
 
 u16int inportw( u16int port )
 {
     u16int r;
-    __asm__ volatile( "inw %1, %0" : "=a" (r) : "dN" (port) );
+    asm volatile( "inw %1, %0" : "=a" (r) : "dN" (port) );
     return r;
 }
 

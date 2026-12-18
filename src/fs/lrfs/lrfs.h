@@ -1,7 +1,7 @@
 #ifndef _LAZY_RAMFS_H
 #define _LAZY_RAMFS_H
 
-#include "../../../common.h"
+#include "../../common.h"
 #include "../vfs/vfs.h"
 
 typedef struct

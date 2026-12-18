@@ -23,7 +23,7 @@ u32int pit_currentTicks()
 void pit_install()
 {
     outportb( PIT_PORT, PIT_BIN | PIT_MODE3 | PIT_COUNTER0 | PIT_ACCESS_BOTH );
-    
+     
     u32int div = PIT_FREQ / 1000;
     outportb( PIT_DATA, div );
     outportb( PIT_DATA, div >> 8 );

@@ -1,5 +1,6 @@
 CROSS_COMPILE ?= $(if $(wildcard $(HOME)/opt/cross/bin/i686-elf-gcc),$(HOME)/opt/cross/bin/i686-elf-,i686-elf-)
 CC := $(CROSS_COMPILE)gcc
+HOSTCC ?= cc
 ASMBLR := nasm
 CFLAGS := -ffreestanding -std=gnu17 -O2 -Wall -Wextra
 TARGET := bin/kernel.elf
@@ -40,7 +41,20 @@ install: build
 pack-initrd:
 	python3 tools/mkinitrd.py "$(RAMFS_DIR)" "$(INITRD_IMAGE)"
 
+test-udf:
+	mkdir -p $(BIN_DIR)/tests
+	$(HOSTCC) -std=gnu17 -O1 -Wall -Wextra -fno-builtin -fno-pie -no-pie \
+		-Wno-int-to-pointer-cast -Wno-pointer-to-int-cast \
+		-Dmemset=lame_memset -Dmemcpy=lame_memcpy -Dstrcmp=lame_strcmp \
+		-Dstrlen=lame_strlen -Dstrcpy=lame_strcpy \
+		tests/test_udf.c src/fs/udf/udf.c src/driver/block/block_device.c \
+		src/common.c -o $(BIN_DIR)/tests/test_udf
+	$(BIN_DIR)/tests/test_udf
+
 run: install
+	qemu-system-i386 -fda floppy.img -cdrom lame32.iso -boot d -m 4
+
+runphys: install
 	qemu-system-i386 -fda floppy.img -cdrom lame32.iso -boot d -m 4
 
 run64: install
@@ -49,4 +63,4 @@ run64: install
 clean:
 	rm -rf $(TARGET) $(BIN_DIR)
 
-.PHONY: all build install pack-initrd run run64 clean
+.PHONY: all build install pack-initrd test-udf run run64 clean

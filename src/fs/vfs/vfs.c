@@ -1,5 +1,5 @@
 #include "vfs.h"
-#include "../../../libk/kheap.h"
+#include "../../libk/kheap.h"
 
 vfs_node_t* vfs_root = 0;
 static vfs_node_t mount_directory;
@@ -25,6 +25,7 @@ static bool mount_directory_contains( const char* name )
         dirent_t* entry = mount_directory.ptr->readdir( mount_directory.ptr, index );
         if( !entry )
             return false;
+
         if( strcmp( entry->name, name ) == 0 )
             return true;
     }
@@ -60,6 +61,7 @@ static dirent_t* mount_directory_readdir( vfs_node_t* node, u32int index )
             dirent_t* entry = node->ptr->readdir( node->ptr, backing_index );
             if( !entry )
                 break;
+                
             if( visible_index++ == index )
                 return entry;
         }
@@ -73,13 +75,16 @@ static dirent_t* mount_directory_readdir( vfs_node_t* node, u32int index )
             entry = entry->next;
             continue;
         }
+
         if( mount_directory_contains( entry->node.name ) )
         {
             entry = entry->next;
             continue;
         }
+
         if( visible_index++ == index )
             break;
+
         entry = entry->next;
     }
 
@@ -116,6 +121,7 @@ static void mount_directory_init( void )
             mount_directory.ptr = backing_directory;
         }
     }
+    
     mount_directory_initialized = true;
 }
 
@@ -148,6 +154,7 @@ static bool vfs_split_path( const char* path, char* parent_path, char* name )
     {
         if( length >= sizeof(((vfs_mount_entry_t*)0)->path) - 1 )
             return false;
+
         length++;
     }
 
@@ -164,8 +171,8 @@ static bool vfs_split_path( const char* path, char* parent_path, char* name )
         u32int component_length = i - component_start;
         if( component_length == 0 || component_length >= sizeof(((vfs_node_t*)0)->name) )
             return false;
-        if( (component_length == 1 && path[component_start] == '.') ||
-            (component_length == 2 && path[component_start] == '.' && path[component_start + 1] == '.') )
+
+        if( (component_length == 1 && path[component_start] == '.') || (component_length == 2 && path[component_start] == '.' && path[component_start + 1] == '.') )
             return false;
 
         if( path[i] == '/' )
@@ -178,16 +185,18 @@ static bool vfs_split_path( const char* path, char* parent_path, char* name )
     u32int parent_length = last_separator ? last_separator : 1;
     if( parent_length >= 128 )
         return false;
+
     for( u32int i = 0; i < parent_length; i++ )
         parent_path[i] = path[i];
+
     parent_path[parent_length] = '\0';
 
     u32int name_start = last_separator ? last_separator + 1 : 1;
     u32int name_length = length - name_start;
     for( u32int i = 0; i < name_length; i++ )
         name[i] = path[name_start + i];
-    name[name_length] = '\0';
 
+    name[name_length] = '\0';
     return true;
 }
 
@@ -199,20 +208,23 @@ static bool vfs_build_child_path( vfs_node_t* parent, const char* name, char* pa
 
     if( !parent || !name || !name[0] )
         return false;
+
     while( name[name_length] )
     {
         if( name[name_length] == '/' || name_length >= sizeof(parent->name) - 1 )
             return false;
+
         name_length++;
     }
-    if( (name_length == 1 && name[0] == '.') ||
-        (name_length == 2 && name[0] == '.' && name[1] == '.') )
+
+    if( (name_length == 1 && name[0] == '.') || (name_length == 2 && name[0] == '.' && name[1] == '.') )
         return false;
 
     while( parent && parent != vfs_root )
     {
         if( count == sizeof(components) / sizeof(components[0]) )
             return false;
+
         components[count++] = parent;
         parent = parent->parent;
     }
@@ -232,21 +244,26 @@ static bool vfs_build_child_path( vfs_node_t* parent, const char* name, char* pa
 
         if( component_length == 0 || length + component_length + 1 >= 128 )
             return false;
+
         if( length > 1 )
             path[length++] = '/';
+
         for( u32int i = 0; i < component_length; i++ )
             path[length + i] = component[i];
+
         length += component_length;
     }
 
     if( length + name_length + (length > 1 ? 1 : 0) >= 128 )
         return false;
+
     if( length > 1 )
         path[length++] = '/';
+
     for( u32int i = 0; i < name_length; i++ )
         path[length + i] = name[i];
-    path[length + name_length] = '\0';
 
+    path[length + name_length] = '\0';
     return true;
 }
 
@@ -263,6 +280,7 @@ static bool vfs_resolve_path( const char* path, vfs_node_t** result )
 {
     if( !path || path[0] != '/' || !vfs_root )
         return false;
+
     if( path[1] == '\0' )
     {
         *result = vfs_root;
@@ -279,11 +297,14 @@ static bool vfs_resolve_path( const char* path, vfs_node_t** result )
         {
             if( length >= sizeof(name) - 1 )
                 return false;
+
             name[length] = component[length];
             length++;
         }
+
         if( length == 0 )
             return false;
+
         name[length] = '\0';
 
         node = finddir_fs( node, name );
@@ -307,8 +328,7 @@ bool vfs_mount( const char* path, vfs_node_t* filesystem )
 {
     char parent_path[128];
     char name[128];
-    if( !filesystem || (filesystem->flags & 0x07) != FS_DIRECTORY || !vfs_root ||
-        !vfs_split_path( path, parent_path, name ) )
+    if( !filesystem || (filesystem->flags & 0x07) != FS_DIRECTORY || !vfs_root || !vfs_split_path( path, parent_path, name ) )
         return false;
 
     vfs_node_t* parent = 0;
@@ -325,6 +345,7 @@ bool vfs_mount( const char* path, vfs_node_t* filesystem )
     mount_path[path_length] = '\0';
     if( vfs_mount_find( mount_path ) )
         return false;
+
     if( parent == vfs_root && strcmp( name, "mnt" ) == 0 )
         return false;
 

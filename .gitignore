@@ -63,3 +63,6 @@ tools/mkinitrd.py
 tests/test_mkinitrd.py
 tools/mkinitrd.py
 src/Image 1.png
+tests/Image 1.png
+tests/test_udf.c
+bin/objs/tests/test_udf

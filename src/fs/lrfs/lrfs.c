@@ -1,6 +1,6 @@
 #include "lrfs.h"
 #include "../vfs/vfs.h"
-#include "../../../libk/kheap.h"
+#include "../../libk/kheap.h"
 
 static dirent_t dirent;
 static lrfs_rd_header_t* initrd_header;
@@ -50,13 +50,16 @@ static bool lrfs_top_directory_at( u32int wanted, char* name )
             u32int length = token_end - token_start;
             if( length >= sizeof(((vfs_node_t*)0)->name) )
                 return false;
+
             if( index == wanted )
             {
                 for( u32int i = 0; i < length; i++ )
                     name[i] = (char)list[token_start + i];
+
                 name[length] = '\0';
                 return true;
             }
+
             index++;
         }
 
@@ -86,6 +89,7 @@ static bool lrfs_build_directory_path( vfs_node_t* node, char* path )
     {
         if( count == sizeof(components) / sizeof(components[0]) )
             return false;
+
         components[count++] = node;
         node = node->parent;
     }
@@ -102,10 +106,13 @@ static bool lrfs_build_directory_path( vfs_node_t* node, char* path )
 
         if( component_length == 0 || length + component_length + (length ? 1 : 0) >= sizeof(initrd_file_headers[0].name) )
             return false;
+
         if( length )
             path[length++] = '/';
+
         for( u32int i = 0; i < component_length; i++ )
             path[length + i] = component[i];
+
         length += component_length;
     }
 
@@ -120,26 +127,31 @@ static bool lrfs_build_child_path( const char* parent_path, const char* name, ch
 
     while( parent_path[parent_length] )
         parent_length++;
+
     while( name[name_length] )
     {
         if( name[name_length] == '/' || name_length >= sizeof(initrd_file_headers[0].name) - 1 )
             return false;
+
         name_length++;
     }
 
-    if( name_length == 0 || (name_length == 1 && name[0] == '.') ||
-        (name_length == 2 && name[0] == '.' && name[1] == '.') )
+    if( name_length == 0 || (name_length == 1 && name[0] == '.') || (name_length == 2 && name[0] == '.' && name[1] == '.') )
         return false;
 
     u32int length = 0;
     if( parent_length + name_length + (parent_length ? 1 : 0) >= sizeof(initrd_file_headers[0].name) )
         return false;
+
     for( u32int i = 0; i < parent_length; i++ )
         path[length++] = parent_path[i];
+
     if( parent_length )
         path[length++] = '/';
+
     for( u32int i = 0; i < name_length; i++ )
         path[length++] = name[i];
+
     path[length] = '\0';
     return true;
 }
@@ -160,6 +172,7 @@ static bool lrfs_get_remainder( const lrfs_file_header_t* header, const char* pa
     for( u32int i = 0; i < parent_length; i++ )
         if( file_path[i] != parent_path[i] )
             return false;
+
     if( file_path[parent_length] != '/' || file_path[parent_length + 1] == '\0' )
         return false;
 
@@ -179,6 +192,7 @@ static bool lrfs_has_directory_child( const char* path )
         u32int j = 0;
         while( j < path_length && file_path[j] == path[j] )
             j++;
+
         if( j == path_length && file_path[j] == '/' && file_path[j + 1] )
             return true;
     }
@@ -197,12 +211,14 @@ static bool lrfs_child_directory_seen( const char* parent_path, u32int before, c
         u32int length = 0;
         while( remainder[length] && remainder[length] != '/' )
             length++;
+
         if( remainder[length] != '/' || length != candidate_length )
             continue;
 
         u32int j = 0;
         while( j < length && remainder[j] == candidate[j] )
             j++;
+
         if( j == length )
             return true;
     }
@@ -218,6 +234,7 @@ static dirent_t* lrfs_emit_dirent( const char* name, u32int inode )
         dirent.name[i] = name[i];
         i++;
     }
+
     dirent.name[i] = '\0';
     dirent.ino = inode;
     return &dirent;
@@ -231,6 +248,7 @@ static u32int lrfs_read( vfs_node_t* node, u32int offset, u32int size, u8int* bu
     lrfs_file_header_t* header = &initrd_file_headers[node->inode];
     if( offset >= header->length )
         return 0;
+
     if( size > header->length - offset )
         size = header->length - offset;
 
@@ -272,13 +290,17 @@ static dirent_t* lrfs_readdir( vfs_node_t* node, u32int index )
         {
             if( !parent_path[0] )
                 continue;
+
             if( lrfs_child_directory_seen( parent_path, i, remainder, child_length ) )
                 continue;
+
             char child_name[128];
             if( child_length >= sizeof(child_name) )
                 continue;
+
             for( u32int j = 0; j < child_length; j++ )
                 child_name[j] = remainder[j];
+
             child_name[child_length] = '\0';
             if( visible_index++ == index )
                 return lrfs_emit_dirent( child_name, 0 );
@@ -287,6 +309,7 @@ static dirent_t* lrfs_readdir( vfs_node_t* node, u32int index )
         {
             if( !parent_path[0] && lrfs_is_top_directory( remainder ) )
                 continue;
+
             if( visible_index++ == index )
                 return lrfs_emit_dirent( rd_nodes[i].name, i );
         }
@@ -299,8 +322,7 @@ static vfs_node_t* lrfs_finddir( vfs_node_t* node, char* name )
 {
     char parent_path[64];
     char child_path[64];
-    if( !lrfs_build_directory_path( node, parent_path ) ||
-        !lrfs_build_child_path( parent_path, name, child_path ) )
+    if( !lrfs_build_directory_path( node, parent_path ) || !lrfs_build_child_path( parent_path, name, child_path ) )
         return 0;
 
     if( !parent_path[0] && lrfs_is_top_directory( name ) )
@@ -308,9 +330,11 @@ static vfs_node_t* lrfs_finddir( vfs_node_t* node, char* name )
         vfs_node_t* directory = (vfs_node_t*)kmalloc( sizeof(vfs_node_t) );
         if( !directory )
             return 0;
+
         memset( (u8int*)directory, 0, sizeof(vfs_node_t) );
         for( u32int i = 0; name[i]; i++ )
             directory->name[i] = name[i];
+        
         directory->flags = FS_DIRECTORY;
         directory->readdir = lrfs_readdir;
         directory->finddir = lrfs_finddir;
@@ -327,9 +351,11 @@ static vfs_node_t* lrfs_finddir( vfs_node_t* node, char* name )
         vfs_node_t* directory = (vfs_node_t*)kmalloc( sizeof(vfs_node_t) );
         if( !directory )
             return 0;
+
         memset( (u8int*)directory, 0, sizeof(vfs_node_t) );
         for( u32int i = 0; name[i]; i++ )
             directory->name[i] = name[i];
+
         directory->flags = FS_DIRECTORY;
         directory->readdir = lrfs_readdir;
         directory->finddir = lrfs_finddir;
@@ -351,6 +377,7 @@ vfs_node_t* lrfs_init( u32int address )
     rd_root = (vfs_node_t*)kmalloc( sizeof(vfs_node_t) );
     if( !rd_root )
         return 0;
+
     memset( (u8int*)rd_root, 0, sizeof(vfs_node_t) );
     rd_root->name[0] = '/';
     rd_root->flags = FS_DIRECTORY;
@@ -360,6 +387,7 @@ vfs_node_t* lrfs_init( u32int address )
     rd_nodes = nroot_nodes ? (vfs_node_t*)kmalloc( sizeof(vfs_node_t) * nroot_nodes ) : 0;
     if( nroot_nodes && !rd_nodes )
         return 0;
+
     if( rd_nodes )
         memset( (u8int*)rd_nodes, 0, sizeof(vfs_node_t) * nroot_nodes );
 
@@ -372,12 +400,12 @@ vfs_node_t* lrfs_init( u32int address )
                 basename = j + 1;
 
         u32int name_length = 0;
-        while( path[basename + name_length] &&
-               name_length < sizeof(rd_nodes[i].name) - 1 )
+        while( path[basename + name_length] && name_length < sizeof(rd_nodes[i].name) - 1 )
         {
             rd_nodes[i].name[name_length] = path[basename + name_length];
             name_length++;
         }
+        
         rd_nodes[i].length = initrd_file_headers[i].length;
         rd_nodes[i].inode = i;
         rd_nodes[i].flags = FS_FILE;

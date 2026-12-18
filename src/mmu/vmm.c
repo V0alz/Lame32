@@ -39,9 +39,9 @@ void vmm_init()
 
     vmm_switch_page_directory( page_dir );
 
-    __asm__( "mov %%cr0, %0" : "=r"(cr0) );
+    asm volatile( "mov %%cr0, %0" : "=r"(cr0) );
     cr0 |= 0x80000000;
-    __asm__( "mov %0, %%cr0" : : "r"(cr0) );
+    asm volatile( "mov %0, %%cr0" : : "r"(cr0) );
 
     u32int page_table_index = PAGE_DIR_IDX((PMM_STACK_ADDR >> 12));
     vmm_page_dir[page_table_index] = pmm_alloc_page() | attribs;
@@ -54,7 +54,7 @@ void vmm_init()
 void vmm_switch_page_directory( page_directory_t* page_dir )
 {
     vmm_current_dir = page_dir;
-    __asm__( "mov %0, %%cr3" : : "r" (page_dir) );
+    asm volatile( "mov %0, %%cr3" : : "r" (page_dir) );
 }
 
 void vmm_map( u32int va, u32int pa, u32int flags )
@@ -76,7 +76,7 @@ void vmm_unmap( u32int va )
     u32int vpage = va / 0x1000;
   
     vmm_page_tables[vpage] = 0;
-    __asm__( "invlpg (%0)" : : "a" (va) );
+    asm volatile( "invlpg (%0)" : : "a" (va) );
 }
 
 char vmm_get_mapping( u32int va, u32int* pa )
@@ -101,10 +101,9 @@ char vmm_get_mapping( u32int va, u32int* pa )
 void page_fault( registers_t* r )
 {
     u32int cr2;
-    __asm__( "mov %%cr2, %0" : "=r" (cr2) );
+    asm( "mov %%cr2, %0" : "=r" (cr2) );
 
-    kprintf( "[ERROR] Memory: Page fault at 0x%08X (address 0x%08X, error 0x%02X).\n",
-        r->eip, cr2, r->err_code );
+    kprintf( "[ERROR] Memory: Page fault at 0x%08X (address 0x%08X, error 0x%02X).\n", r->eip, cr2, r->err_code );
         
     panic( "" );
     for( ;; );

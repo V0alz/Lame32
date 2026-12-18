@@ -6,15 +6,18 @@
 #include "mmu/vmm.h"
 #include "mmu/pmm.h"
 #include "elf.h"
+#include "panic.h"
 
 #include "libk/cpuid.h"
 #include "driver/kb/kb.h"
+#include "driver/cdrom/atapi.h"
 #include "libk/kheap.h"
 #include "libk/kprintf.h"
-#include  "driver/fs/vfs/vfs.h"
-#include "driver/fs/lrfs/lrfs.h"
-#include "driver/fs/iso9660/iso9660.h"
-#include "driver/fs/fat12/fat12.h"
+#include "fs/vfs/vfs.h"
+#include "fs/lrfs/lrfs.h"
+#include "fs/iso9660/iso9660.h"
+#include "fs/udf/udf.h"
+#include "fs/fat12/fat12.h"
 #include "threading/thread.h"
 
 elf_t kernel_elf;
@@ -32,7 +35,7 @@ static void thread_smoke_test( void* argument )
 static void draw_header( void )
 {
     vga_set_cursor( 0, 0 );
-    vga_set_col( 7, 0 );
+    vga_set_col( 0, 7 );
     kprintf( "** Lame32 | Kernel build 0x%06X", _KERN_VER );
 
     u32int padding = 80 - vga_get_curx();
@@ -89,7 +92,7 @@ int kmain( struct multiboot* mb_ptr )
     
     pit_install();
     kb_install();
-    __asm__( "sti" );
+    asm( "sti" );
 
     vfs_node_t* initrd_root = initrd_loc ? lrfs_init( initrd_loc ) : 0;
     if( initrd_loc && !initrd_root )
@@ -99,16 +102,27 @@ int kmain( struct multiboot* mb_ptr )
         kprintf( "[ERROR] VFS: Could not set the initrd as the root filesystem.\n" );
 
     bool filesystem_mounted = false;
-    vfs_node_t* cd_root = iso9660_init();
+    block_device_t* optical_device = atapi_init();
+    vfs_node_t* cd_root = iso9660_init( optical_device );
     if( cd_root )
     {
         if( vfs_mount( "/mnt/cd0", cd_root ) )
         {
             filesystem_mounted = true;
-            kprintf( "[INFO] Storage: Mounted ISO 9660 at /mnt/cd0.\n" );
+            kprintf( "[INFO] Storage: Mounted ISO 9660 at /mnt/cd0\n" );
+        }
+    }
+
+    vfs_node_t* dvd_root = udf_init( optical_device );
+    if( dvd_root )
+    {
+        if( vfs_mount( "/mnt/dvd0", dvd_root ) )
+        {
+            filesystem_mounted = true;
+            kprintf( "[INFO] Storage: Mounted UDF at /mnt/dvd0\n" );
         }
         else
-            kprintf( "[ERROR] VFS: Could not mount ISO 9660 at /mnt/cd0.\n" );
+            kprintf( "[ERROR] VFS: Could not mount UDF at /mnt/dvd0\n" );
     }
 
     vfs_node_t* floppy_root = fat12_init();
@@ -116,14 +130,14 @@ int kmain( struct multiboot* mb_ptr )
         if( vfs_mount( "/mnt/fd0", floppy_root ) )
         {
             filesystem_mounted = true;
-            kprintf( "[INFO] Storage: Mounted FAT12 at /mnt/fd0.\n" );
+            kprintf( "[INFO] Storage: Mounted FAT12 at /mnt/fd0\n" );
         }
 
     if( !filesystem_mounted && !initrd_root )
         kprintf( "[WARN] Storage: No usable filesystem was found.\n" );
 
     kprintf( "\n[INFO] Boot: Initialization complete.\n" );
-    kprintf( "\n[INFO] Available filesystems:\n" );
+    kprintf( "[INFO] Available filesystems:\n" );
     struct dirent *node = 0;
     if( initrd_root )
         kprintf( "  /\n" );
@@ -142,24 +156,20 @@ int kmain( struct multiboot* mb_ptr )
                     mount_name[name_length] = node->name[name_length];
                     name_length++;
                 }
-                mount_name[name_length] = '\0';
 
+                mount_name[name_length] = '\0';
                 kprintf( "  /mnt/%s\n", mount_name );
             }
         }
-    }
-    if( !initrd_root && !filesystem_mounted )
-    {
-        kprintf( "  (none)\n" );
     }
 
     if( thread_create( thread_smoke_test, 0 ) )
     {
         while( !thread_smoke_test_done )
-            __asm__ volatile( "pause" );
+            asm volatile( "pause" );
         kprintf( "[INFO] Threading: Kernel thread test passed.\n" );
     }
-    
+
 #ifdef _TEST_INT
     asm volatile( "int $0x3" );
     asm volatile( "int $0x4" );

@@ -1,9 +1,10 @@
 #include "iso9660.h"
-#include "../../../common.h"
-#include "../../../libk/kheap.h"
-#include "../../../libk/kprintf.h"
-#include "../../cdrom/atapi.h"
+#include "../../common.h"
+#include "../../libk/kheap.h"
+#include "../../libk/kprintf.h"
 #include <stdbool.h>
+
+#define ISO9660_SECTOR_SIZE 2048
 
 struct dirent_t;
 
@@ -15,7 +16,6 @@ typedef struct
     char name[128];
 } iso9660_entry_t;
 
-static u8int sector_buffer[ATAPI_SECTOR_SIZE];
 static dirent_t current_dirent;
 
 static u16int read_le16( const u8int* data )
@@ -31,25 +31,28 @@ static u32int read_le32( const u8int* data )
 static bool iso9660_read_entry( vfs_node_t* directory, u32int wanted, iso9660_entry_t* entry )
 {
     u32int visible_index = 0;
+    block_device_t* device = (block_device_t*)directory->impl;
+    u8int sector_buffer[ISO9660_SECTOR_SIZE];
 
-    for( u32int offset = 0; offset < directory->length; offset += ATAPI_SECTOR_SIZE )
+    for( u32int offset = 0; offset < directory->length; offset += ISO9660_SECTOR_SIZE )
     {
-        u32int lba = directory->inode + offset / ATAPI_SECTOR_SIZE;
-        if( !atapi_read_sector( lba, sector_buffer ) )
+        u32int lba = directory->inode + offset / ISO9660_SECTOR_SIZE;
+        if( !block_device_read_sector( device, lba, sector_buffer ) )
         {
             kprintf( "[ERROR] ISO9660: Could not read directory sector %u.\n", lba );
             return false;
         }
 
         u32int bytes = directory->length - offset;
-        if( bytes > ATAPI_SECTOR_SIZE )
-            bytes = ATAPI_SECTOR_SIZE;
+        if( bytes > ISO9660_SECTOR_SIZE )
+            bytes = ISO9660_SECTOR_SIZE;
 
         for( u32int pos = 0; pos < bytes; )
         {
             u8int record_length = sector_buffer[pos];
             if( record_length == 0 )
                 break;
+                
             if( record_length < 34 || pos + record_length > bytes )
                 return false;
 
@@ -99,6 +102,9 @@ static u32int iso9660_read( vfs_node_t* node, u32int offset, u32int size, u8int*
     if( (node->flags & 0x07) != FS_FILE || offset >= node->length )
         return 0;
 
+    block_device_t* device = (block_device_t*)node->impl;
+    u8int sector_buffer[ISO9660_SECTOR_SIZE];
+
     if( size > node->length - offset )
         size = node->length - offset;
 
@@ -106,15 +112,15 @@ static u32int iso9660_read( vfs_node_t* node, u32int offset, u32int size, u8int*
     while( copied < size )
     {
         u32int file_offset = offset + copied;
-        u32int lba = node->inode + file_offset / ATAPI_SECTOR_SIZE;
-        u32int sector_offset = file_offset % ATAPI_SECTOR_SIZE;
-        if( !atapi_read_sector( lba, sector_buffer ) )
+        u32int lba = node->inode + file_offset / ISO9660_SECTOR_SIZE;
+        u32int sector_offset = file_offset % ISO9660_SECTOR_SIZE;
+        if( !block_device_read_sector( device, lba, sector_buffer ) )
         {
             kprintf( "[ERROR] ISO9660: Could not read file sector %u.\n", lba );
             return copied;
         }
 
-        u32int chunk = ATAPI_SECTOR_SIZE - sector_offset;
+        u32int chunk = ISO9660_SECTOR_SIZE - sector_offset;
         if( chunk > size - copied )
             chunk = size - copied;
 
@@ -164,6 +170,7 @@ static vfs_node_t* iso9660_finddir( vfs_node_t* node, char* name )
 
             result->inode = entry.extent;
             result->length = entry.length;
+            result->impl = node->impl;
             result->flags = (entry.flags & 0x02) ? FS_DIRECTORY : FS_FILE;
             result->read = iso9660_read;
 
@@ -178,15 +185,20 @@ static vfs_node_t* iso9660_finddir( vfs_node_t* node, char* name )
     }
 }
 
-vfs_node_t* iso9660_init( void )
+vfs_node_t* iso9660_init( block_device_t* device )
 {
-    if( !atapi_init() )
+    if( !device || device->sector_size != ISO9660_SECTOR_SIZE )
+    {
+        kprintf( "[WARN] ISO9660: No supported block device was provided.\n" );
         return 0;
+    }
+
+    u8int sector_buffer[ISO9660_SECTOR_SIZE];
 
     bool volume_found = false;
     for( u32int lba = 16; lba < 80; lba++ )
     {
-        if( !atapi_read_sector( lba, sector_buffer ) )
+        if( !block_device_read_sector( device, lba, sector_buffer ) )
         {
             kprintf( "[INFO] ISO9660: No readable volume was found.\n" );
             return 0;
@@ -208,7 +220,7 @@ vfs_node_t* iso9660_init( void )
         return 0;
     }
 
-    if( read_le16( &sector_buffer[128] ) != ATAPI_SECTOR_SIZE || sector_buffer[156] < 34 || !(sector_buffer[156 + 25] & 0x02) )
+    if( read_le16( &sector_buffer[128] ) != ISO9660_SECTOR_SIZE || sector_buffer[156] < 34 || !(sector_buffer[156 + 25] & 0x02) )
     {
         kprintf( "[WARN] ISO9660: Unsupported volume.\n" );
         return 0;
@@ -223,6 +235,7 @@ vfs_node_t* iso9660_init( void )
     root->name[1] = '\0';
     root->inode = read_le32( &sector_buffer[158] ) + sector_buffer[157];
     root->length = read_le32( &sector_buffer[166] );
+    root->impl = (u32int)device;
     root->flags = FS_DIRECTORY;
     root->read = iso9660_read;
     root->readdir = iso9660_readdir;

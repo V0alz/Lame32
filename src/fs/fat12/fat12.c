@@ -1,8 +1,8 @@
 #include "fat12.h"
-#include "../../../common.h"
-#include "../../floppy/fdc.h"
-#include "../../../libk/kheap.h"
-#include "../../../libk/kprintf.h"
+#include "../../common.h"
+#include "../../driver/floppy/fdc.h"
+#include "../../libk/kheap.h"
+#include "../../libk/kprintf.h"
 #include <stdbool.h>
 
 #define FAT12_SECTOR_SIZE 512
@@ -203,6 +203,7 @@ static bool fat12_find_entry( vfs_node_t* directory, u32int wanted, fat12_entry_
             bool end_marker = false;
             if( fat12_scan_sector( sector_buffer, FAT12_SECTOR_SIZE / FAT12_ROOT_ENTRY_SIZE, &visible_index, wanted, entry, &end_marker ) )
                 return true;
+
             if( end_marker )
                 return false;
         }
@@ -210,6 +211,7 @@ static bool fat12_find_entry( vfs_node_t* directory, u32int wanted, fat12_entry_
         u16int next;
         if( !fat12_next_cluster( cluster, &next ) || next >= 0xFF8 )
             return false;
+
         cluster = next;
     }
 
@@ -258,6 +260,7 @@ static u32int fat12_read( vfs_node_t* node, u32int offset, u32int size, u8int* b
         u32int chunk = FAT12_SECTOR_SIZE - sector_offset;
         if( chunk > size - copied )
             chunk = size - copied;
+
         memcpy( buffer + copied, sector_buffer + sector_offset, chunk );
         copied += chunk;
         cluster_offset += chunk;
@@ -267,6 +270,7 @@ static u32int fat12_read( vfs_node_t* node, u32int offset, u32int size, u8int* b
             u16int next;
             if( !fat12_next_cluster( cluster, &next ) || next >= 0xFF8 )
                 return copied;
+
             cluster = next;
             cluster_offset = 0;
         }
@@ -287,6 +291,7 @@ static dirent_t* fat12_readdir( vfs_node_t* node, u32int index )
         current_dirent.name[i] = entry.name[i];
         i++;
     }
+
     current_dirent.name[i] = '\0';
     current_dirent.ino = entry.cluster;
     return &current_dirent;
@@ -299,6 +304,7 @@ static vfs_node_t* fat12_finddir( vfs_node_t* node, char* name )
         fat12_entry_t entry;
         if( !fat12_find_entry( node, index, &entry ) )
             return 0;
+
         if( strcmp( entry.name, name ) != 0 )
             continue;
 
@@ -309,10 +315,12 @@ static vfs_node_t* fat12_finddir( vfs_node_t* node, char* name )
         memset( (u8int*)result, 0, sizeof(vfs_node_t) );
         for( u32int i = 0; i < sizeof(result->name) - 1 && entry.name[i]; i++ )
             result->name[i] = entry.name[i];
+
         result->inode = entry.cluster;
         result->length = entry.size;
         result->flags = (entry.attributes & 0x10) ? FS_DIRECTORY : FS_FILE;
         result->read = fat12_read;
+
         if( result->flags == FS_DIRECTORY )
         {
             result->readdir = fat12_readdir;
@@ -368,7 +376,7 @@ vfs_node_t* fat12_init( void )
     cluster_count = (total_sectors - first_data_sector) / sectors_per_cluster;
     if( cluster_count == 0 || cluster_count >= 4085 || (((cluster_count + 2) * 3 + 1) / 2) > sectors_per_fat * FAT12_SECTOR_SIZE )
     {
-    kprintf( "[ERROR] FAT12: FAT is too small for the volume.\n" );
+        kprintf( "[ERROR] FAT12: FAT is too small for the volume.\n" );
         return 0;
     }
 
