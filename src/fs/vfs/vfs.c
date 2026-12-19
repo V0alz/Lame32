@@ -1,5 +1,5 @@
-#include "vfs.h"
-#include "../../libk/kheap.h"
+#include "fs/vfs/vfs.h"
+#include "libk/kheap.h"
 
 vfs_node_t* vfs_root = 0;
 static vfs_node_t mount_directory;
@@ -322,6 +322,12 @@ static bool vfs_resolve_path( const char* path, vfs_node_t** result )
 
     *result = node;
     return true;
+}
+
+vfs_node_t* vfs_lookup( const char* path )
+{
+    vfs_node_t* node = 0;
+    return vfs_resolve_path( path, &node ) ? node : 0;
 }
 
 bool vfs_mount( const char* path, vfs_node_t* filesystem )

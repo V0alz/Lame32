@@ -1,8 +1,8 @@
-#include "fat12.h"
-#include "../../common.h"
-#include "../../driver/floppy/fdc.h"
-#include "../../libk/kheap.h"
-#include "../../libk/kprintf.h"
+#include "fs/fat12/fat12.h"
+#include "i386/common.h"
+#include "drivers/floppy/fdc.h"
+#include "libk/kheap.h"
+#include "libk/kprintf.h"
 #include <stdbool.h>
 
 #define FAT12_SECTOR_SIZE 512

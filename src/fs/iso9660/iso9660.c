@@ -1,7 +1,7 @@
-#include "iso9660.h"
-#include "../../common.h"
-#include "../../libk/kheap.h"
-#include "../../libk/kprintf.h"
+#include "fs/iso9660/iso9660.h"
+#include "i386/common.h"
+#include "libk/kheap.h"
+#include "libk/kprintf.h"
 #include <stdbool.h>
 
 #define ISO9660_SECTOR_SIZE 2048

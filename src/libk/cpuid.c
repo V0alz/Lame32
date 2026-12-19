@@ -1,5 +1,5 @@
-#include "cpuid.h"
-#include "kprintf.h"
+#include "libk/cpuid.h"
+#include "libk/kprintf.h"
 
 void cpu_dump_intel();
 

@@ -1,6 +1,6 @@
-#include "kprintf.h"
-#include "vsprintf.h"
-#include "../driver/vga/vga.h"
+#include "libk/kprintf.h"
+#include "libk/vsprintf.h"
+#include "i386/vga.h"
 #include <stdarg.h>
 
 void kprintf(const char *fmt, ... )

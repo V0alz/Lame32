@@ -1,7 +1,7 @@
-#include "kheap.h"
-#include "../mmu/pmm.h"
-#include "../mmu/vmm.h"
-#include "kprintf.h"
+#include "libk/kheap.h"
+#include "i386/mmu/pmm.h"
+#include "i386/mmu/vmm.h"
+#include "libk/kprintf.h"
 
 static void alloc_chunk( u32int start, u32int len );
 static void free_chunk( heap_node_t *chunk );

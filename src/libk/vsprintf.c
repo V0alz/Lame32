@@ -5,7 +5,7 @@
 
 #include <stdarg.h>
 //include <string.h>
-#include "../common.h"
+#include "i386/common.h"
 
 // stop the damn warnings from the third-party vsprintf - Dennis
 #pragma GCC diagnostic push

@@ -1,7 +1,7 @@
-#include "udf.h"
-#include "../../common.h"
-#include "../../libk/kheap.h"
-#include "../../libk/kprintf.h"
+#include "fs/udf/udf.h"
+#include "i386/common.h"
+#include "libk/kheap.h"
+#include "libk/kprintf.h"
 #include <stdbool.h>
 
 #define UDF_BLOCK_SIZE 2048

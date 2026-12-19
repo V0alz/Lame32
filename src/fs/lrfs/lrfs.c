@@ -1,6 +1,6 @@
-#include "lrfs.h"
-#include "../vfs/vfs.h"
-#include "../../libk/kheap.h"
+#include "fs/lrfs/lrfs.h"
+#include "fs/vfs/vfs.h"
+#include "libk/kheap.h"
 
 static dirent_t dirent;
 static lrfs_rd_header_t* initrd_header;
